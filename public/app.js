@@ -1,5 +1,5 @@
 import { createFeed } from './feed.js';
-import { art, inks } from './art.js';
+import { art } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const IMG = 'https://image.tmdb.org/t/p';
@@ -28,8 +28,7 @@ const state = {
   country: typeof saved.country === 'string' ? saved.country : guessCountry(),
   mine: new Set(Array.isArray(saved.mine) ? saved.mine : []),
   only: null, // one service, or null for all of them
-  view: 'all', // or 'trending'
-  type: 'all',
+  view: 'all', // or 'movie', 'tv', 'trending'
   genre: '',
   years: '',
   sort: 'popular',
@@ -66,12 +65,7 @@ function el(tag, props = {}, ...kids) {
 
 /* ---------- Picking services ---------- */
 
-const GROUPS = [
-  ['main', 'The big ones'],
-  ['free', 'Free to watch'],
-  ['live', 'Live TV plans'],
-  ['more', 'Everything else'],
-];
+let showAll = false; // the lesser known services start folded away
 
 async function loadServices() {
   let data;
@@ -98,83 +92,35 @@ async function loadServices() {
   }
 }
 
-function tile(s) {
-  const logo = el('span', { className: 'logo', 'aria-hidden': 'true' });
-  if (s.logo) {
-    logo.append(el('img', { src: `${IMG}/w92${s.logo}`, alt: '', loading: 'lazy', width: 38, height: 38 }));
-  } else {
-    logo.textContent = s.name.replace(/^The /, '').slice(0, 1).toUpperCase();
-  }
+function pill(s) {
   return el('li', {}, el(
     'button',
-    { type: 'button', className: 'tile', 'aria-pressed': String(state.mine.has(s.key)), 'data-key': s.key },
-    logo,
-    el('span', { textContent: s.name }),
-    tick(),
+    { type: 'button', className: 'pill', 'aria-pressed': String(state.mine.has(s.key)), 'data-key': s.key },
+    s.logo ? el('img', { src: `${IMG}/w92${s.logo}`, alt: '', loading: 'lazy', width: 24, height: 24 }) : null,
+    s.name,
   ));
 }
 
-function tick() {
-  const box = document.createElement('template');
-  box.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.6 3.6 7.4-8"/></svg>';
-  return box.content.firstChild;
-}
-
 function drawPicker() {
-  $('services').replaceChildren(
-    ...GROUPS.flatMap(([id, label]) => {
-      const list = services.filter((s) => s.group === id);
-      if (!list.length) return [];
-      const ul = el('ul', { className: 'tiles' }, ...list.map(tile));
-      const find = id === 'more' && list.length > 24
-        ? el('input', { type: 'search', id: 'narrow', placeholder: `Find one of these ${list.length}`, 'aria-label': 'Find a service' })
-        : null;
-      find?.addEventListener('input', () => {
-        const q = find.value.trim().toLowerCase();
-        [...ul.children].forEach((li, i) => (li.hidden = !list[i].name.toLowerCase().includes(q)));
-      });
-      return [el('h2', { textContent: label }), find, ul].filter(Boolean);
-    }),
-  );
+  const list = services.filter((s) => showAll || s.group !== 'more' || state.mine.has(s.key));
+  const ul = el('ul', { className: 'pills' }, ...list.map(pill));
+  const find = showAll && list.length > 40
+    ? el('input', { type: 'search', id: 'narrow', placeholder: 'Find a service', 'aria-label': 'Find a service' })
+    : null;
+  find?.addEventListener('input', () => {
+    const q = find.value.trim().toLowerCase();
+    [...ul.children].forEach((li, i) => (li.hidden = !list[i].name.toLowerCase().includes(q)));
+  });
+  const rest = services.length - list.length;
+  const all = rest ? el('button', { type: 'button', className: 'quiet', id: 'all', textContent: `Show ${rest} more` }) : null;
+  all?.addEventListener('click', () => {
+    showAll = true;
+    drawPicker();
+    const next = $('narrow') ?? $('services').querySelectorAll('.pill')[list.length];
+    next?.focus({ preventScroll: true });
+  });
+  $('services').replaceChildren(...[find, ul, all].filter(Boolean));
   drawGo();
-  $('shelf').replaceChildren(tape({ id: 6, title: 'Be kind, rewind' }, 'lone'));
-  for (const s of mineInOrder()) stack(s.key);
-}
-
-/* The shelf on the wall: ticking a service puts its most popular titles there. */
-
-const PER_SERVICE = innerWidth < 700 ? 5 : 8;
-
-function tape(t, cls = '') {
-  const [paper, shape, ink] = inks(t.id);
-  const node = el('span', { className: `tape ${cls}`, textContent: t.title });
-  const dark = luminance(paper) < 0.3;
-  node.style.setProperty('--paper', paper);
-  node.style.setProperty('--ink', dark ? shape : ink);
-  node.style.setProperty('--w', `${26 + ((t.id * 13) % 4) * 5}px`);
-  node.style.setProperty('--h', `${84 + ((t.id * 29) % 5) * 4}%`);
-  return node;
-}
-
-function luminance(hex) {
-  const [r, g, b] = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-async function stack(key, fresh = false) {
-  let items;
-  try {
-    // The same question the scroll asks first, so this costs nothing extra.
-    ({ items } = await api('titles', listing(key, 'movie', 'popular', 1)));
-    if (!items.length) ({ items } = await api('titles', listing(key, 'tv', 'popular', 1)));
-  } catch {
-    return; // the shelf is decoration: picking still works
-  }
-  if (!state.mine.has(key) || $('shelf').querySelector(`[data-on="${CSS.escape(key)}"]`)) return;
-  const set = el('span', { className: `set${fresh ? ' fresh' : ''}`, 'data-on': key }, ...items.slice(0, PER_SERVICE).map((t) => tape(t)));
-  [...set.children].forEach((n, i) => n.style.setProperty('--i', i));
-  $('shelf').prepend(set);
-  $('shelf').scrollTo({ left: 0 });
 }
 
 const listing = (key, type, sort, page) => ({ service: byKey.get(key).ids.join('-'), type, country: state.country, sort, page });
@@ -182,17 +128,14 @@ const listing = (key, type, sort, page) => ({ service: byKey.get(key).ids.join('
 function drawGo() {
   const n = state.mine.size;
   $('go').disabled = n === 0;
-  $('go').textContent = n === 0 ? 'Pick at least one' : `See what's on ${n === 1 ? 'it' : `these ${n}`}`;
 }
 
 $('services').addEventListener('click', (e) => {
-  const b = e.target.closest('.tile');
+  const b = e.target.closest('.pill');
   if (!b) return;
   const on = !state.mine.has(b.dataset.key);
   state.mine[on ? 'add' : 'delete'](b.dataset.key);
   b.setAttribute('aria-pressed', String(on));
-  if (on) stack(b.dataset.key, true);
-  else $('shelf').querySelector(`[data-on="${CSS.escape(b.dataset.key)}"]`)?.remove();
   drawGo();
   remember();
 });
@@ -223,7 +166,6 @@ function showPicker() {
 function showBrowse() {
   $('pick').hidden = true;
   $('browse').hidden = false;
-  $('edit').textContent = state.mine.size === 1 ? '1 service' : `${state.mine.size} services`;
   if (state.only && !state.mine.has(state.only)) state.only = null;
   $('q').value = '';
   closeSearch();
@@ -257,31 +199,34 @@ function card(t, note) {
   ));
 }
 
-function drawChips() {
+function drawOnly() {
   const mine = mineInOrder();
-  $('chips').hidden = mine.length < 2;
+  $('only').hidden = mine.length < 2;
   const counts = feed?.known ?? new Map();
-  const chip = (key, label) => {
-    const n = counts.get(key);
-    return el(
-      'button',
-      { type: 'button', 'aria-pressed': String(state.only === key), 'data-key': key ?? '' },
-      label,
-      n != null ? el('span', { textContent: n.toLocaleString() }) : null,
+  const label = (s) => (counts.has(s.key) ? `${s.name} (${counts.get(s.key).toLocaleString()})` : s.name);
+  const now = [...$('only').options];
+  // Same services: only touch the words, so an open menu stays open.
+  if (now.length === mine.length + 1 && mine.every((s, i) => now[i + 1].value === s.key)) {
+    mine.forEach((s, i) => now[i + 1].textContent !== label(s) && (now[i + 1].textContent = label(s)));
+  } else {
+    $('only').replaceChildren(
+      el('option', { value: '', textContent: 'All services' }),
+      ...mine.map((s) => el('option', { value: s.key, textContent: label(s) })),
     );
-  };
-  $('chips').replaceChildren(chip(null, 'All mine'), ...mine.map((s) => chip(s.key, s.name)));
+  }
+  $('only').value = state.only ?? '';
+  for (const id of ['only', 'genre', 'years']) $(id).classList.toggle('set', Boolean($(id).value));
 }
 
 function restart() {
   run += 1;
   const hot = state.view === 'trending';
   $('trending').hidden = !hot;
-  $('grid').hidden = $('genre').hidden = $('years').hidden = $('sort').hidden = hot;
+  $('grid').hidden = $('menus').hidden = hot;
   $('retry').hidden = true;
   if (hot) return loadTrending();
   const known = feed?.known;
-  const types = state.type === 'all' ? ['movie', 'tv'] : [state.type];
+  const types = state.view === 'all' ? ['movie', 'tv'] : [state.view];
   feed = createFeed({
     services: state.only ? [state.only] : mineInOrder().map((s) => s.key),
     types,
@@ -293,15 +238,15 @@ function restart() {
       return api('titles', params);
     },
   });
-  // Looking at one service keeps the other counts on their chips.
-  const about = [...state.mine, state.country, state.type, state.genre, state.years].join();
+  // Looking at one service keeps the other counts in the menu.
+  const about = [...state.mine, state.country, state.view, state.genre, state.years].join();
   feed.about = about;
   feed.known = known && known.about === about ? known : Object.assign(new Map(), { about });
   feed.cards = new Map();
   feed.busy = false;
   feed.done = false;
   $('grid').replaceChildren();
-  drawChips();
+  drawOnly();
   more();
 }
 
@@ -324,7 +269,7 @@ async function more() {
     f.cards.get(t.key).querySelector('.meta').textContent = [t.year, names(t.on)].filter(Boolean).join(' · ');
   }
   for (const [key, n] of f.counts()) if (!f.failed().includes(key)) f.known.set(key, n);
-  drawChips();
+  drawOnly();
   f.done = got.done;
   if (got.done) finish(f);
   else {
@@ -367,33 +312,13 @@ function toFilters() {
   if (scrollY > top) scrollTo(0, top);
 }
 
-$('type').addEventListener('click', (e) => {
-  const v = e.target.dataset.v;
-  if (!v || v === state.type) return;
-  state.type = v;
-  for (const b of $('type').children) b.setAttribute('aria-pressed', String(b.dataset.v === v));
-  toFilters();
-  restart();
-});
-for (const id of ['genre', 'years', 'sort']) {
+for (const id of ['only', 'genre', 'years', 'sort']) {
   $(id).addEventListener('change', (e) => {
-    state[id] = e.target.value;
+    state[id] = e.target.value || (id === 'only' ? null : '');
     toFilters();
     restart();
   });
 }
-$('chips').addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const at = $('chips').scrollLeft;
-  const key = b.dataset.key || null;
-  state.only = state.only === key ? null : key;
-  toFilters();
-  restart();
-  $('chips').scrollLeft = at;
-  [...$('chips').children].find((c) => c.dataset.key === (state.only ?? ''))?.focus({ preventScroll: true });
-});
-
 /* ---------- Trending ---------- */
 
 function rail(label, items) {
@@ -407,7 +332,6 @@ function rail(label, items) {
 
 async function loadTrending() {
   const mine = run;
-  $('chips').hidden = true;
   $('trending').replaceChildren();
   $('status').textContent = 'Loading…';
   let items;
@@ -420,9 +344,7 @@ async function loadTrending() {
     return;
   }
   if (mine !== run) return;
-  const list = items
-    .filter((t) => state.type === 'all' || t.type === state.type)
-    .map((t) => ({ ...t, on: keysOf(t.providers) }));
+  const list = items.map((t) => ({ ...t, on: keysOf(t.providers) }));
   const have = (t) => new Set([...t.on].filter((k) => state.mine.has(k)));
   const rows = [];
   const yours = list.filter((t) => have(t).size);
@@ -445,6 +367,7 @@ $('view').addEventListener('click', (e) => {
   if (!v || v === state.view) return;
   state.view = v;
   for (const b of $('view').children) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  toFilters();
   restart();
 });
 
@@ -468,10 +391,10 @@ function closeSearch() {
   asked += 1;
   if ($('found').hidden) return;
   $('found').hidden = true;
-  $('filters').hidden = $('view').hidden = false;
+  $('filters').hidden = false;
   if (state.view === 'trending') return restart();
   $('grid').hidden = false;
-  drawChips();
+  drawOnly();
   $('status').textContent = '';
   if (feed?.done) finish(feed);
   else more();
@@ -481,7 +404,7 @@ async function search() {
   const mine = (asked += 1);
   const q = $('q').value.trim();
   $('found').hidden = false;
-  $('view').hidden = $('trending').hidden = $('grid').hidden = $('filters').hidden = $('chips').hidden = $('retry').hidden = true;
+  $('trending').hidden = $('grid').hidden = $('filters').hidden = $('retry').hidden = true;
   $('status').textContent = 'Looking…';
   let items;
   try {
@@ -561,8 +484,7 @@ async function openTitle(key) {
       other.size ? el('h3', { textContent: have.size ? 'Also on' : 'Not on yours, but it is on' }) : null,
       other.size ? list(other, '') : null,
       on.size ? null : el('h3', { textContent: t.providers.length ? 'Only as an add-on channel right now' : 'Not on any service right now' }),
-      t.overview ? el('h3', { textContent: 'What it is' }) : null,
-      t.overview ? el('p', { textContent: t.overview }) : null,
+      t.overview ? el('p', { className: 'story', textContent: t.overview }) : null,
       t.genres.length ? el('p', { className: 'small', textContent: t.genres.join(', ') }) : null,
       t.reviews.length ? el('h3', { textContent: 'What viewers say on TMDB' }) : null,
       ...t.reviews.map((r) => el(

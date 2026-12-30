@@ -7,7 +7,7 @@
 <meta name="description" content="Pick the streaming services you have and scroll every movie and show on them. Free, with no account.">
 <meta property="og:title" content="What's On Mine">
 <meta property="og:description" content="Pick the streaming services you have and scroll every movie and show on them.">
-<meta name="theme-color" content="#4d1622">
+<meta name="theme-color" content="#0a0a0b">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -15,59 +15,51 @@
 <noscript><p class="note">This site needs JavaScript to load the listings.</p></noscript>
 
 <main id="pick" hidden>
-  <div class="wall">
-    <div class="wrap wall-top">
-      <p class="mark">What's On Mine</p>
-      <label class="country"><span class="sr">Country</span><select id="country"></select></label>
-    </div>
-    <div class="wrap">
-      <h1>Which services do you have?</h1>
-      <p class="lead">Tick them, and everything on them goes on your shelf. It's free, and there's no account.</p>
-    </div>
-    <div class="shelf" id="shelf" aria-hidden="true"></div>
+  <div class="head">
+    <p class="mark">What's On Mine</p>
+    <label><span class="sr">Country</span><select id="country" class="menu"></select></label>
   </div>
-  <div class="wrap picks">
-    <p class="sample" hidden>This copy shows made-up titles until its owner adds a key.</p>
+  <div class="ask">
+    <h1>What do you stream on?</h1>
+    <p class="lead">Pick your services and see everything on them in one place.</p>
     <div id="services"></div>
-    <p class="foot"><button type="button" class="link" data-about>About and credits</button></p>
+    <div class="foot">
+      <button type="button" class="quiet" data-about>About</button>
+      <span class="sample" hidden>Showing made-up titles for now</span>
+    </div>
   </div>
-  <div class="go"><button type="button" id="go" disabled>Pick at least one</button></div>
+  <div class="go"><button type="button" class="solid" id="go" disabled>Continue</button></div>
 </main>
 
 <div id="browse" hidden>
   <header class="top">
     <p class="mark">What's On Mine</p>
     <form id="find" role="search">
-      <input id="q" type="search" placeholder="Search for a title" aria-label="Search for a title" autocomplete="off" enterkeyhint="search" maxlength="80">
+      <input id="q" type="search" placeholder="Search" aria-label="Search for a title" autocomplete="off" enterkeyhint="search" maxlength="80">
     </form>
-    <button type="button" id="edit"></button>
-    <button type="button" class="link" data-about>About</button>
+    <button type="button" class="quiet" id="edit">My services</button>
   </header>
-  <p class="sample strip" hidden>Made-up titles. Real listings appear once this copy's owner adds a key.</p>
-  <div class="tabs" id="view" role="group" aria-label="What to show">
-    <button type="button" data-v="all" aria-pressed="true">Everything</button>
-    <button type="button" data-v="trending" aria-pressed="false">Trending this week</button>
-  </div>
   <div id="filters">
-    <div class="bar" role="group" aria-label="Filters">
-      <div class="seg" id="type">
-        <button type="button" data-v="all" aria-pressed="true">All</button>
-        <button type="button" data-v="movie" aria-pressed="false">Movies</button>
-        <button type="button" data-v="tv" aria-pressed="false">TV</button>
-      </div>
-      <select id="genre" aria-label="Genre"><option value="">Any genre</option></select>
-      <select id="years" aria-label="Years">
-        <option value="">Any year</option>
+    <div class="tabs" id="view" role="group" aria-label="What to show">
+      <button type="button" data-v="all" aria-pressed="true">All</button>
+      <button type="button" data-v="movie" aria-pressed="false">Movies</button>
+      <button type="button" data-v="tv" aria-pressed="false">TV</button>
+      <button type="button" data-v="trending" aria-pressed="false">Trending</button>
+    </div>
+    <div class="menus" id="menus" role="group" aria-label="Filters">
+      <select id="only" class="menu" aria-label="Service"></select>
+      <select id="genre" class="menu" aria-label="Genre"><option value="">Genre</option></select>
+      <select id="years" class="menu" aria-label="Years">
+        <option value="">Year</option>
         <option>2020s</option><option>2010s</option><option>2000s</option>
         <option>1990s</option><option>1980s</option><option value="older">Before 1980</option>
       </select>
-      <select id="sort" aria-label="Order">
-        <option value="popular">Most popular</option><option value="newest">Newest first</option>
+      <select id="sort" class="menu" aria-label="Order">
+        <option value="popular">Popular</option><option value="newest">Newest</option>
         <option value="rating">Best rated</option><option value="az">A to Z</option>
       </select>
     </div>
   </div>
-  <div class="chips" id="chips" role="group" aria-label="Show one service"></div>
   <main>
     <h1 class="sr">Movies and shows on your services</h1>
     <ul class="grid" id="grid"></ul>

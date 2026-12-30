@@ -6,7 +6,7 @@ Pick the streaming services you have, then scroll every movie and show on them. 
 - Filters for movies or TV, genre, decade and service, and four ways to sort
 - What's trending this week, on each of your services and everywhere
 - Search that tells you whether a title is on yours, or where else it is
-- Works by country, on phones and laptops, in light and dark
+- Works by country, on phones and laptops
 
 Without a key it runs on made-up sample titles, so you can try it first.
 
@@ -81,6 +81,6 @@ The site asks TMDB about each service on its own instead of about your exact mix
 
 ## License
 
-The code is [MIT](LICENSE). That doesn't cover the listings and pictures, which belong to their owners. The fonts, Schibsted Grotesk and Libre Caslon Condensed, are under the SIL Open Font License. Their license files are in `public/fonts/`.
+The code is [MIT](LICENSE). That doesn't cover the listings and pictures, which belong to their owners. The font, Schibsted Grotesk, is under the SIL Open Font License. Its license file is in `public/fonts/`.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. It isn't connected with any streaming service.
