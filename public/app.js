@@ -344,7 +344,9 @@ async function loadTrending() {
     return;
   }
   if (mine !== run) return;
-  const list = items.map((t) => ({ ...t, on: keysOf(t.providers) }));
+  // TMDB's pages overlap, so the same title can come twice.
+  const once = new Map(items.map((t) => [`${t.type}-${t.id}`, t]));
+  const list = [...once.values()].map((t) => ({ ...t, on: keysOf(t.providers) }));
   const have = (t) => new Set([...t.on].filter((k) => state.mine.has(k)));
   const rows = [];
   const yours = list.filter((t) => have(t).size);
