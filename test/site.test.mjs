@@ -166,3 +166,9 @@ test('one service failing does not hide the others, and can be retried', async (
 test('a title cannot smuggle markup into its drawn poster', () => {
   assert.ok(!art(3, '<img src=x onerror=1>').includes('<img'));
 });
+
+test('an address that Vercel has rewritten still answers', async () => {
+  const res = await handle(new Request('http://x/api?country=US&path=services'), createSample());
+  assert.equal(res.status, 200);
+  assert.ok((await res.json()).services.length);
+});
