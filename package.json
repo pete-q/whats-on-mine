@@ -1,0 +1,13 @@
+{
+  "name": "whats-on-mine",
+  "version": "1.0.0",
+  "description": "Pick the streaming services you have and scroll everything on them.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

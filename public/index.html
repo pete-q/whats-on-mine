@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's On Mine</title>
+<meta name="description" content="Pick the streaming services you have and scroll every movie and show on them. Free, with no account.">
+<meta property="og:title" content="What's On Mine">
+<meta property="og:description" content="Pick the streaming services you have and scroll every movie and show on them.">
+<meta name="theme-color" content="#1420d8">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<noscript><p class="note">This site needs JavaScript to load the listings.</p></noscript>
+
+<main id="pick" hidden>
+  <div class="wrap">
+    <div class="pick-top">
+      <p class="mark">What's On Mine</p>
+      <label class="country">Country <select id="country"></select></label>
+    </div>
+    <h1>Which services do you have?</h1>
+    <p class="lead">Tick them once, then scroll every movie and show on them. It's free, and there's no account.</p>
+    <p class="sample" hidden>This copy shows made-up titles until its owner adds a key.</p>
+    <div id="services"></div>
+    <p class="foot"><button type="button" class="link" data-about>About and credits</button></p>
+  </div>
+  <div class="go"><button type="button" id="go" disabled>Pick at least one</button></div>
+</main>
+
+<div id="browse" hidden>
+  <header class="top">
+    <p class="mark">What's On Mine</p>
+    <form id="find" role="search">
+      <input id="q" type="search" placeholder="Search for a title" aria-label="Search for a title" autocomplete="off" enterkeyhint="search" maxlength="80">
+    </form>
+    <button type="button" id="edit"></button>
+    <button type="button" class="link" data-about>About</button>
+  </header>
+  <p class="sample strip" hidden>Made-up titles. Real listings appear once this copy's owner adds a key.</p>
+  <div class="tabs" id="view" role="group" aria-label="What to show">
+    <button type="button" data-v="all" aria-pressed="true">Everything</button>
+    <button type="button" data-v="trending" aria-pressed="false">Trending this week</button>
+  </div>
+  <div id="filters">
+    <div class="bar" role="group" aria-label="Filters">
+      <div class="seg" id="type">
+        <button type="button" data-v="all" aria-pressed="true">All</button>
+        <button type="button" data-v="movie" aria-pressed="false">Movies</button>
+        <button type="button" data-v="tv" aria-pressed="false">TV</button>
+      </div>
+      <select id="genre" aria-label="Genre"><option value="">Any genre</option></select>
+      <select id="years" aria-label="Years">
+        <option value="">Any year</option>
+        <option>2020s</option><option>2010s</option><option>2000s</option>
+        <option>1990s</option><option>1980s</option><option value="older">Before 1980</option>
+      </select>
+      <select id="sort" aria-label="Order">
+        <option value="popular">Most popular</option><option value="newest">Newest first</option>
+        <option value="rating">Best rated</option><option value="az">A to Z</option>
+      </select>
+    </div>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Show one service"></div>
+  <main>
+    <h1 class="sr">Movies and shows on your services</h1>
+    <ul class="grid" id="grid"></ul>
+    <div id="trending" hidden></div>
+    <div id="found" hidden></div>
+    <p class="note" id="status" role="status"></p>
+    <p class="note"><button type="button" class="solid" id="retry" hidden>Try again</button></p>
+    <div id="more" aria-hidden="true"></div>
+  </main>
+</div>
+
+<dialog id="title" aria-labelledby="t-name"><div class="sheet" id="t-body"></div></dialog>
+
+<dialog id="about" aria-labelledby="a-name">
+  <div class="sheet about">
+    <button type="button" class="close" data-close aria-label="Close">×</button>
+    <h2 id="a-name">About What's On Mine</h2>
+    <p>Pick the services you have and see what's on them in one place. Nothing plays here. Titles you can only rent or buy are left out.</p>
+    <h3>What it can miss</h3>
+    <p>Listings refresh about once a day, so something that arrived or left today may be wrong. Live channels, sports and local stations aren't covered. If you have a service as an add-on, like Starz through Prime Video, pick the service itself.</p>
+    <h3>Privacy</h3>
+    <p>Your choices stay in this browser. There are no accounts, ads or trackers. Pictures load straight from TMDB, so TMDB sees that your device asked for them.</p>
+    <h3>Credits</h3>
+    <p><a href="https://www.themoviedb.org/"><img class="tmdb" src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB" loading="lazy"></a></p>
+    <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Where to watch comes from <a href="https://www.justwatch.com/">JustWatch</a>.<span id="omdb" hidden> Scores from other sites come through <a href="https://www.omdbapi.com/">OMDb</a> (CC BY-NC 4.0).</span></p>
+    <p>Not connected with any streaming service. Their names and logos belong to them.</p>
+  </div>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
