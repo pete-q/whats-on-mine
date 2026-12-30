@@ -1,18 +1,30 @@
-// Draws a poster for any title that has no picture.
+// Draws a poster for any title that has no picture, and the colors of the
+// tapes on the shelf.
 const INKS = [
-  ['#e4572e', '#ffd9a0', '#2b1a2f'], ['#1f7a6d', '#f3e3b3', '#0f2f33'], ['#f2b632', '#fff3cf', '#7a2318'],
-  ['#3a5fcd', '#ffd0c2', '#14204d'], ['#b23a5b', '#ffd6cf', '#3b1030'], ['#6fa8a0', '#fdf0d5', '#22403f'],
-  ['#e88f7b', '#fff1e0', '#4a2130'], ['#2f3e46', '#e9d8a6', '#0f1a1f'], ['#5a7d3a', '#f1ecc3', '#1f2f17'],
-  ['#8a4fbd', '#ffe08a', '#2c1645'],
+  // paper, shape, ink
+  ['#c8452f', '#f0c9a0', '#2a1218'], ['#1f5a52', '#e9d9ac', '#0e2a2b'], ['#d9a441', '#f6e7bf', '#4a1d16'],
+  ['#2f4b7c', '#e8c4b4', '#131f3a'], ['#7c2238', '#eec7bd', '#2c0d18'], ['#8fb0a6', '#f4ead2', '#21403c'],
+  ['#dcd3c0', '#b5402c', '#2a211d'], ['#26343a', '#d8c08a', '#0f181c'], ['#5f6f3e', '#ece2b6', '#232b16'],
+  ['#c98a78', '#f5e6d6', '#43202a'], ['#e3ddd0', '#2f4b7c', '#1b2230'], ['#3b2a4a', '#e3b56c', '#180f22'],
 ];
 
 const SCENES = [
-  (a, b, c) => `<circle cx="100" cy="120" r="58" fill="${b}"/><path d="M0 170Q50 130 100 165T200 150V300H0Z" fill="${c}"/><path d="M0 200Q60 175 120 200T200 190V300H0Z" fill="${c}" opacity=".6"/>`,
-  (a, b, c) => `<path d="M0 0H200V60H0Z" fill="${c}"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="${14 + i * 36}" y="${90 - (i % 3) * 22}" width="28" height="140" fill="${i % 2 ? b : c}"/>`).join('')}<rect y="196" width="200" height="104" fill="${c}"/>`,
-  (a, b, c) => `<circle cx="70" cy="110" r="62" fill="${b}"/><circle cx="132" cy="110" r="62" fill="${c}" opacity=".85"/>`,
-  (a, b, c) => `${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${-60 + i * 50} 200L${20 + i * 50} 0H${46 + i * 50}L${-34 + i * 50} 200Z" fill="${i % 2 ? b : c}"/>`).join('')}<rect y="184" width="200" height="116" fill="${c}"/>`,
-  (a, b, c) => `<rect x="42" y="34" width="116" height="140" rx="58" fill="${b}"/><path d="M84 174V120a16 16 0 0 1 32 0V174Z" fill="${c}"/><rect y="174" width="200" height="126" fill="${c}"/>`,
-  (a, b, c) => `<path d="M0 182L70 62L122 150L150 108L200 182V300H0Z" fill="${c}"/><path d="M70 62L92 100L74 94L56 108L48 100Z" fill="${b}"/><circle cx="152" cy="52" r="20" fill="${b}"/>`,
+  // low sun over water
+  (a, b, c) => `<circle cx="100" cy="176" r="62" fill="${b}"/><path d="M0 176H200V300H0Z" fill="${c}"/>${[0, 1, 2, 3, 4].map((i) => `<rect x="${58 + i * 7}" y="${188 + i * 14}" width="${84 - i * 14}" height="4" fill="${b}"/>`).join('')}`,
+  // one lit window
+  (a, b, c) => `<path d="M34 300V96H166V300Z" fill="${c}"/>${[0, 1, 2, 3].flatMap((y) => [0, 1, 2].map((x) => `<rect x="${50 + x * 37}" y="${114 + y * 42}" width="26" height="28" fill="${x === 1 && y === 1 ? b : a}" opacity="${x === 1 && y === 1 ? 1 : 0.28}"/>`)).join('')}`,
+  // eclipse
+  (a, b, c) => `<circle cx="112" cy="178" r="80" fill="${b}"/><circle cx="86" cy="190" r="74" fill="${c}"/>`,
+  // road to the horizon
+  (a, b, c) => `<path d="M0 190H200V300H0Z" fill="${c}"/><path d="M96 190H104L156 300H44Z" fill="${b}"/><circle cx="148" cy="152" r="17" fill="${b}"/>`,
+  // open door
+  (a, b, c) => `<path d="M0 0H200V300H0Z" fill="${c}"/><path d="M74 122H134V268H74Z" fill="${b}"/><path d="M74 268H134L190 300H30Z" fill="${b}" opacity=".32"/><path d="M74 122L52 134V282L74 268Z" fill="${a}"/>`,
+  // hills
+  (a, b, c) => `<circle cx="58" cy="140" r="24" fill="${b}"/><path d="M0 214Q46 158 104 204T200 184V300H0Z" fill="${c}" opacity=".55"/><path d="M0 246Q62 200 126 240T200 232V300H0Z" fill="${c}"/>`,
+  // stairs
+  (a, b, c) => `${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${i * 34} ${270 - i * 30}H200V${300 - i * 30}H${i * 34}Z" fill="${i % 2 ? b : c}"/>`).join('')}<path d="M0 300V282H200V300Z" fill="${c}"/>`,
+  // spotlight
+  (a, b, c) => `<path d="M100 104L176 268H24Z" fill="${b}" opacity=".9"/><ellipse cx="100" cy="268" rx="76" ry="15" fill="${b}"/><path d="M94 268V226a6 6 0 0 1 12 0V268Z" fill="${c}"/><circle cx="100" cy="212" r="7" fill="${c}"/>`,
 ];
 
 const esc = (s) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -21,20 +33,22 @@ function lines(title) {
   const out = [''];
   for (const word of title.split(/\s+/)) {
     const next = `${out.at(-1)} ${word}`.trim();
-    if (next.length > 12 && out.at(-1)) out.push(word);
+    if (next.length > 11 && out.at(-1)) out.push(word);
     else out[out.length - 1] = next;
   }
   return out;
 }
 
+export const inks = (id) => INKS[(id * 7) % INKS.length];
+
 export function art(id, title) {
-  const [a, b, c] = INKS[(id * 7) % INKS.length];
+  const [a, b, c] = inks(id);
+  const scene = (id * 5 + title.length) % SCENES.length;
   const all = lines(title);
   const rows = all.length > 4 ? [...all.slice(0, 3), `${all[3]}…`] : all;
-  const size = Math.min(26, 172 / (Math.max(...rows.map((r) => r.length)) * 0.56));
-  const y = 284 - (rows.length - 1) * size;
-  const text = rows
-    .map((row, i) => `<text x="14" y="${(y + i * size).toFixed(1)}">${esc(row)}</text>`)
-    .join('');
-  return `<svg viewBox="0 0 200 300" aria-hidden="true"><rect width="200" height="300" fill="${a}"/>${SCENES[(id * 5 + title.length) % SCENES.length](a, b, c)}<rect y="${y - size - 12}" width="200" height="300" fill="${c}"/><g fill="${b}" font-size="${size.toFixed(1)}" font-weight="800">${text}</g></svg>`;
+  const size = Math.min(40, 176 / (Math.max(...rows.map((r) => r.length)) * 0.44), 96 / rows.length);
+  // Dark paper takes the light ink, light paper the dark one.
+  const light = scene === 4 || /^#[0-9a]/.test(a) || ['#c8452f', '#c98a78', '#5f6f3e'].includes(a);
+  const text = rows.map((row, i) => `<text x="13" y="${(14 + size * (0.8 + i * 0.94)).toFixed(1)}">${esc(row)}</text>`).join('');
+  return `<svg viewBox="0 0 200 300" aria-hidden="true"><rect width="200" height="300" fill="${a}"/>${SCENES[scene](a, b, c)}<g fill="${light && a !== '#8fb0a6' ? b : c}" font-size="${size.toFixed(1)}" font-weight="500" letter-spacing="-.4">${text}</g></svg>`;
 }

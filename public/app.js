@@ -1,5 +1,5 @@
 import { createFeed } from './feed.js';
-import { art } from './art.js';
+import { art, inks } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 const IMG = 'https://image.tmdb.org/t/p';
@@ -110,7 +110,14 @@ function tile(s) {
     { type: 'button', className: 'tile', 'aria-pressed': String(state.mine.has(s.key)), 'data-key': s.key },
     logo,
     el('span', { textContent: s.name }),
+    tick(),
   ));
+}
+
+function tick() {
+  const box = document.createElement('template');
+  box.innerHTML = '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.6 3.6 7.4-8"/></svg>';
+  return box.content.firstChild;
 }
 
 function drawPicker() {
@@ -130,7 +137,47 @@ function drawPicker() {
     }),
   );
   drawGo();
+  $('shelf').replaceChildren(tape({ id: 6, title: 'Be kind, rewind' }, 'lone'));
+  for (const s of mineInOrder()) stack(s.key);
 }
+
+/* The shelf on the wall: ticking a service puts its most popular titles there. */
+
+const PER_SERVICE = innerWidth < 700 ? 5 : 8;
+
+function tape(t, cls = '') {
+  const [paper, shape, ink] = inks(t.id);
+  const node = el('span', { className: `tape ${cls}`, textContent: t.title });
+  const dark = luminance(paper) < 0.3;
+  node.style.setProperty('--paper', paper);
+  node.style.setProperty('--ink', dark ? shape : ink);
+  node.style.setProperty('--w', `${26 + ((t.id * 13) % 4) * 5}px`);
+  node.style.setProperty('--h', `${84 + ((t.id * 29) % 5) * 4}%`);
+  return node;
+}
+
+function luminance(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+async function stack(key, fresh = false) {
+  let items;
+  try {
+    // The same question the scroll asks first, so this costs nothing extra.
+    ({ items } = await api('titles', listing(key, 'movie', 'popular', 1)));
+    if (!items.length) ({ items } = await api('titles', listing(key, 'tv', 'popular', 1)));
+  } catch {
+    return; // the shelf is decoration: picking still works
+  }
+  if (!state.mine.has(key) || $('shelf').querySelector(`[data-on="${CSS.escape(key)}"]`)) return;
+  const set = el('span', { className: `set${fresh ? ' fresh' : ''}`, 'data-on': key }, ...items.slice(0, PER_SERVICE).map((t) => tape(t)));
+  [...set.children].forEach((n, i) => n.style.setProperty('--i', i));
+  $('shelf').prepend(set);
+  $('shelf').scrollTo({ left: 0 });
+}
+
+const listing = (key, type, sort, page) => ({ service: byKey.get(key).ids.join('-'), type, country: state.country, sort, page });
 
 function drawGo() {
   const n = state.mine.size;
@@ -144,6 +191,8 @@ $('services').addEventListener('click', (e) => {
   const on = !state.mine.has(b.dataset.key);
   state.mine[on ? 'add' : 'delete'](b.dataset.key);
   b.setAttribute('aria-pressed', String(on));
+  if (on) stack(b.dataset.key, true);
+  else $('shelf').querySelector(`[data-on="${CSS.escape(b.dataset.key)}"]`)?.remove();
   drawGo();
   remember();
 });
@@ -238,7 +287,7 @@ function restart() {
     types,
     sort: state.sort,
     load: (key, type, page) => {
-      const params = { service: byKey.get(key).ids.join('-'), type, country: state.country, sort: state.sort, page };
+      const params = listing(key, type, state.sort, page);
       if (state.genre) params.genre = state.genre;
       if (state.years) params.years = state.years;
       return api('titles', params);
@@ -477,7 +526,7 @@ const list = (keys, cls) =>
 async function openTitle(key) {
   const [type, id] = key.split('-');
   const box = $('title');
-  const close = () => el('button', { type: 'button', className: 'close', 'data-close': '', 'aria-label': 'Close', textContent: '×' });
+  const close = () => $('about').querySelector('.close').cloneNode(true);
   $('t-body').replaceChildren(close(), el('p', { textContent: 'Loading…', id: 't-name' }));
   if (!box.open) box.showModal();
   let t;

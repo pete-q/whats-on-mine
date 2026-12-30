@@ -81,6 +81,6 @@ The site asks TMDB about each service on its own instead of about your exact mix
 
 ## License
 
-The code is [MIT](LICENSE). That doesn't cover the listings and pictures, which belong to their owners. The font is Schibsted Grotesk, under the [SIL Open Font License](public/fonts/OFL.txt).
+The code is [MIT](LICENSE). That doesn't cover the listings and pictures, which belong to their owners. The fonts, Schibsted Grotesk and Libre Caslon Condensed, are under the SIL Open Font License. Their license files are in `public/fonts/`.
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. It isn't connected with any streaming service.

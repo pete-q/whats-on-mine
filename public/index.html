@@ -7,7 +7,7 @@
 <meta name="description" content="Pick the streaming services you have and scroll every movie and show on them. Free, with no account.">
 <meta property="og:title" content="What's On Mine">
 <meta property="og:description" content="Pick the streaming services you have and scroll every movie and show on them.">
-<meta name="theme-color" content="#1420d8">
+<meta name="theme-color" content="#4d1622">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 </head>
@@ -15,13 +15,18 @@
 <noscript><p class="note">This site needs JavaScript to load the listings.</p></noscript>
 
 <main id="pick" hidden>
-  <div class="wrap">
-    <div class="pick-top">
+  <div class="wall">
+    <div class="wrap wall-top">
       <p class="mark">What's On Mine</p>
-      <label class="country">Country <select id="country"></select></label>
+      <label class="country"><span class="sr">Country</span><select id="country"></select></label>
     </div>
-    <h1>Which services do you have?</h1>
-    <p class="lead">Tick them once, then scroll every movie and show on them. It's free, and there's no account.</p>
+    <div class="wrap">
+      <h1>Which services do you have?</h1>
+      <p class="lead">Tick them, and everything on them goes on your shelf. It's free, and there's no account.</p>
+    </div>
+    <div class="shelf" id="shelf" aria-hidden="true"></div>
+  </div>
+  <div class="wrap picks">
     <p class="sample" hidden>This copy shows made-up titles until its owner adds a key.</p>
     <div id="services"></div>
     <p class="foot"><button type="button" class="link" data-about>About and credits</button></p>
@@ -78,7 +83,7 @@
 
 <dialog id="about" aria-labelledby="a-name">
   <div class="sheet about">
-    <button type="button" class="close" data-close aria-label="Close">×</button>
+    <button type="button" class="close" data-close aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button>
     <h2 id="a-name">About What's On Mine</h2>
     <p>Pick the services you have and see what's on them in one place. Nothing plays here. Titles you can only rent or buy are left out.</p>
     <h3>What it can miss</h3>
