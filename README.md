@@ -67,13 +67,13 @@ TMDB's score and reviews are built in. Each title also links to IMDb, Letterboxd
 | Letterboxd | API access is by request, and it isn't given to personal projects. |
 | Reddit | It stopped taking new API requests in October 2026. |
 
-There is an optional switch. [OMDb](https://www.omdbapi.com/) is a separate service that hands out IMDb, Rotten Tomatoes and Metacritic numbers under a non-commercial license (CC BY-NC 4.0), with 1,000 free lookups a day. Set `OMDB_KEY` and they appear on each title's page. OMDb isn't connected to IMDb, and this project can't promise that OMDb has the right to pass those scores on, so that decision is yours.
+There is an optional switch. [OMDb](https://www.omdbapi.com/) is a separate service that hands out IMDb, Rotten Tomatoes and Metacritic numbers under a non-commercial license (CC BY-NC 4.0), with 1,000 free lookups a day. Set `OMDB_KEY` and they appear on each title's page, along with IMDb and Rotten Tomatoes filters in the scroll. A filter looks up every title it passes, so it uses lookups quickly. Answers are shared between visitors for a week. OMDb isn't connected to IMDb, and this project can't promise that OMDb has the right to pass those scores on, so that decision is yours.
 
 ## How it works
 
 There's no framework and no build step.
 
-- `public/` is the site. `feed.js` joins the lists of your services into one scroll.
+- `public/` is the site. `feed.js` joins the lists of your services into one scroll, and `rated.js` applies the score filters.
 - `lib/` runs on the server. `tmdb.js` is the only file that talks to TMDB, and `services.js` tidies its list of services.
 - `api/index.js` is the entry point on Vercel. `server.mjs` does the same job anywhere else.
 

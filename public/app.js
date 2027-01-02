@@ -1,9 +1,11 @@
 import { createFeed } from './feed.js';
 import { art } from './art.js';
+import { passes, readScores } from './rated.js';
 
 const $ = (id) => document.getElementById(id);
 const IMG = 'https://image.tmdb.org/t/p';
 const BATCH = 36;
+const LOOK = 144; // titles to check against a score filter before asking to go on
 
 // What this browser remembers. It never leaves the device.
 const memory = {
@@ -31,6 +33,8 @@ const state = {
   view: 'all', // or 'movie', 'tv', 'trending'
   genre: '',
   years: '',
+  imdb: '', // lowest IMDb score, or '' for any
+  rt: '', // the same for Rotten Tomatoes
   sort: 'popular',
 };
 let services = [];
@@ -82,7 +86,7 @@ async function loadServices() {
   for (const key of state.mine) if (!byKey.has(key)) state.mine.delete(key);
   document.querySelectorAll('.sample').forEach((n) => (n.hidden = data.live));
   state.scores = data.scores;
-  $('omdb').hidden = !data.scores;
+  $('omdb').hidden = $('imdb').hidden = $('rt').hidden = !data.scores;
   $('country').replaceChildren(
     ...Object.entries(data.countries).map(([code, name]) => el('option', { value: code, textContent: name })),
   );
@@ -199,6 +203,45 @@ function card(t, note) {
   ));
 }
 
+const byScore = () => Boolean(state.imdb || state.rt);
+const scoreOf = new Map();
+
+// One lookup per title, however often the filters change.
+function scoresFor(t) {
+  const key = `${t.type}-${t.id}`;
+  if (!scoreOf.has(key)) {
+    const answer = api('scores', { type: t.type, id: t.id }).then((r) => r.scores, (e) => {
+      if (e.message === 'missing') return [];
+      scoreOf.delete(key);
+      throw e;
+    });
+    scoreOf.set(key, answer);
+  }
+  return scoreOf.get(key);
+}
+
+// Keeps the titles that pass, in order, a few lookups at a time.
+async function sift(items) {
+  const has = new Array(items.length);
+  let i = 0;
+  let broken = null;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (i < items.length && !broken) {
+      const at = i++;
+      try {
+        has[at] = readScores(await scoresFor(items[at]));
+      } catch (e) {
+        broken = e;
+      }
+    }
+  }));
+  if (broken) throw broken;
+  return items.map((t, n) => ({ ...t, has: has[n] })).filter((t) => passes(t.has, state));
+}
+
+const scoreLine = (has) =>
+  [has.imdb != null && `IMDb ${has.imdb.toFixed(1)}`, has.rt != null && `RT ${has.rt}%`].filter(Boolean).join(' · ');
+
 function drawOnly() {
   const mine = mineInOrder();
   $('only').hidden = mine.length < 2;
@@ -215,7 +258,7 @@ function drawOnly() {
     );
   }
   $('only').value = state.only ?? '';
-  for (const id of ['only', 'genre', 'years']) $(id).classList.toggle('set', Boolean($(id).value));
+  for (const id of ['only', 'genre', 'years', 'imdb', 'rt']) $(id).classList.toggle('set', Boolean($(id).value));
 }
 
 function restart() {
@@ -223,7 +266,7 @@ function restart() {
   const hot = state.view === 'trending';
   $('trending').hidden = !hot;
   $('grid').hidden = $('menus').hidden = hot;
-  $('retry').hidden = true;
+  $('retry').hidden = $('deeper').hidden = true;
   if (hot) return loadTrending();
   const known = feed?.known;
   const types = state.view === 'all' ? ['movie', 'tv'] : [state.view];
@@ -245,6 +288,9 @@ function restart() {
   feed.cards = new Map();
   feed.busy = false;
   feed.done = false;
+  feed.held = null; // a batch whose scores didn't load
+  feed.stop = false; // waiting for a button
+  feed.looked = feed.checked = 0;
   $('grid').replaceChildren();
   drawOnly();
   more();
@@ -253,20 +299,42 @@ function restart() {
 async function more() {
   const mine = run;
   const f = feed;
-  if (state.view === 'trending' || !f || f.busy || f.done || !$('found').hidden || $('browse').hidden) return;
+  if (state.view === 'trending' || !f || f.busy || f.done || f.stop || !$('found').hidden || $('browse').hidden) return;
   f.busy = true;
   $('retry').hidden = true;
-  $('status').textContent = f.cards.size ? '' : 'Loading…';
-  const got = await f.next(BATCH);
+  const rated = byScore();
+  $('status').textContent = rated ? 'Checking scores…' : f.cards.size ? '' : 'Loading…';
+  const got = f.held ?? await f.next(BATCH);
   if (mine !== run) return;
+  let added = got.added;
+  if (rated) {
+    try {
+      added = await sift(got.added);
+    } catch {
+      if (mine !== run) return;
+      f.held = got;
+      f.busy = false;
+      f.stop = true;
+      if (!$('found').hidden) return;
+      $('status').textContent = "Scores aren't loading right now. The site may have used up today's lookups. Try later, or clear the score filters.";
+      $('retry').hidden = false;
+      return;
+    }
+    if (mine !== run) return;
+    f.held = null;
+    f.looked += got.added.length;
+    f.checked += got.added.length;
+  }
   f.busy = false;
-  for (const t of got.added) {
+  for (const t of added) {
     const li = card(t, names(t.on));
+    if (t.has) li.querySelector('.card').append(el('span', { className: 'meta', textContent: scoreLine(t.has) }));
     f.cards.set(t.key, li);
     $('grid').append(li);
   }
   for (const t of got.touched) {
-    f.cards.get(t.key).querySelector('.meta').textContent = [t.year, names(t.on)].filter(Boolean).join(' · ');
+    const li = f.cards.get(t.key); // missing when a score filter left it out
+    if (li) li.querySelector('.meta').textContent = [t.year, names(t.on)].filter(Boolean).join(' · ');
   }
   for (const [key, n] of f.counts()) if (!f.failed().includes(key)) f.known.set(key, n);
   drawOnly();
@@ -274,9 +342,25 @@ async function more() {
   if (got.done) finish(f);
   else {
     $('status').textContent = '';
-    if (near()) more();
+    if (!near()) f.looked = 0;
+    else if (f.looked >= LOOK) {
+      f.stop = true;
+      if ($('found').hidden) paused(f);
+    } else more();
   }
 }
+
+function paused(f) {
+  $('status').textContent = `${f.cards.size.toLocaleString()} of the first ${f.checked.toLocaleString()} match.`;
+  $('deeper').hidden = false;
+}
+
+$('deeper').addEventListener('click', () => {
+  $('deeper').hidden = true;
+  feed.stop = false;
+  feed.looked = 0;
+  more();
+});
 
 function finish(f) {
   const failed = f.failed();
@@ -289,7 +373,7 @@ function finish(f) {
   if (capped.length) {
     $('status').textContent = `That's as far as one list goes. ${names(new Set(capped))} has more: pick a genre or a decade to reach the rest.`;
   } else if (!f.cards.size) {
-    $('status').textContent = 'Nothing matches. Try another genre or any year.';
+    $('status').textContent = byScore() ? 'Nothing matches. Try a lower score.' : 'Nothing matches. Try another genre or any year.';
   } else {
     $('status').textContent = `That's all ${f.cards.size.toLocaleString()} of them.`;
   }
@@ -299,7 +383,7 @@ $('retry').addEventListener('click', () => {
   if (!services.length) return start();
   if (state.view === 'trending') return restart();
   feed.retry();
-  feed.done = false;
+  feed.done = feed.stop = false;
   more();
 });
 
@@ -312,7 +396,7 @@ function toFilters() {
   if (scrollY > top) scrollTo(0, top);
 }
 
-for (const id of ['only', 'genre', 'years', 'sort']) {
+for (const id of ['only', 'genre', 'years', 'imdb', 'rt', 'sort']) {
   $(id).addEventListener('change', (e) => {
     state[id] = e.target.value || (id === 'only' ? null : '');
     toFilters();
@@ -399,6 +483,8 @@ function closeSearch() {
   drawOnly();
   $('status').textContent = '';
   if (feed?.done) finish(feed);
+  else if (feed?.stop && !feed.held) paused(feed);
+  else if (feed?.stop) restart();
   else more();
 }
 
@@ -406,7 +492,7 @@ async function search() {
   const mine = (asked += 1);
   const q = $('q').value.trim();
   $('found').hidden = false;
-  $('trending').hidden = $('grid').hidden = $('filters').hidden = $('retry').hidden = true;
+  $('trending').hidden = $('grid').hidden = $('filters').hidden = $('retry').hidden = $('deeper').hidden = true;
   $('status').textContent = 'Looking…';
   let items;
   try {
@@ -500,7 +586,7 @@ async function openTitle(key) {
   );
   if (state.scores && t.imdb) {
     try {
-      const { scores } = await api('scores', { imdb: t.imdb });
+      const scores = await scoresFor(t);
       if (location.hash === `#${key}`) $('scores').append(...scores.map((s) => score(s.name, s.value)));
     } catch {
       // no scores today: the rest of the page doesn't need them

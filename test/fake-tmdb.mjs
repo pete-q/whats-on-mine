@@ -33,6 +33,7 @@ export function fakeTmdb({ fail } = {}) {
       return Response.json({ results: [{ ...movie(1), media_type: 'movie' }, { id: 9, name: 'A person', media_type: 'person' }, { ...show(2), media_type: 'tv' }] });
     }
     if (/^\/(movie|tv)\/\d+\/watch\/providers$/.test(path)) return Response.json({ results: { US } });
+    if (/^\/(movie|tv)\/\d+\/external_ids$/.test(path)) return Response.json({ imdb_id: path.includes('/404/') ? null : 'tt0000001' });
     if (/^\/(movie|tv)\/\d+$/.test(path)) {
       return Response.json({
         ...movie(1), overview: 'A story.', runtime: 95, genres: [{ id: 18, name: 'Drama' }],

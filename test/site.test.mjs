@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createFeed } from '../public/feed.js';
+import { passes, readScores } from '../public/rated.js';
 import { art } from '../public/art.js';
 import { groupServices } from '../lib/services.js';
 import { createSample } from '../lib/sample.js';
@@ -81,7 +82,7 @@ test('it waits and tries again when TMDB says slow down', async () => {
 test('odd questions are refused without asking TMDB', async () => {
   const { src, calls } = live();
   for (const q of ['titles', 'titles?service=abc&type=movie', 'titles?service=8&type=person', 'titles?service=8&type=tv&page=501',
-    'titles?service=8&type=tv&genre=constructor', 'titles?service=8&type=tv&country=ZZ', 'title?type=movie&id=../x', 'search?q=a', 'scores?imdb=x']) {
+    'titles?service=8&type=tv&genre=constructor', 'titles?service=8&type=tv&country=ZZ', 'title?type=movie&id=../x', 'search?q=a', 'scores?type=movie&id=x']) {
     assert.equal((await ask(q, src)).status, 400, q);
   }
   assert.equal((await ask('nothing', src)).status, 404);
@@ -111,12 +112,22 @@ test('trending mixes movies and TV and says where each one is', async () => {
 test('scores are off without a key, and going over the limit is not a crash', async () => {
   assert.equal(createScores(''), null);
   const { src } = live();
-  assert.equal((await ask('scores?imdb=tt0000001', src)).status, 404);
+  assert.equal((await ask('scores?type=movie&id=1', src)).status, 404);
   const omdb = (body) => createScores('omdb-secret', async () => Response.json(body));
   const on = { ...src, scores: omdb({ Response: 'True', Ratings: [{ Source: 'Rotten Tomatoes', Value: '83%' }, { Source: 'Other', Value: '1' }] }) };
-  assert.deepEqual((await ask('scores?imdb=tt0000001', on)).body, { scores: [{ name: 'Rotten Tomatoes', value: '83%' }] });
-  const over = await ask('scores?imdb=tt0000001', { ...src, scores: omdb({ Response: 'False', Error: 'Request limit reached!' }) });
+  assert.deepEqual((await ask('scores?type=movie&id=1', on)).body, { scores: [{ name: 'Rotten Tomatoes', value: '83%' }] });
+  assert.deepEqual((await ask('scores?type=movie&id=404', on)).body, { scores: [] }, 'not on IMDb, so nothing to look up');
+  const over = await ask('scores?type=movie&id=1', { ...src, scores: omdb({ Response: 'False', Error: 'Request limit reached!' }) });
   assert.deepEqual([over.status, over.cache], [502, 'no-store']);
+});
+
+test('a score filter needs every score it asks for', () => {
+  const both = { imdb: 8.1, rt: 92 };
+  assert.ok(passes(both, { imdb: '', rt: '' }));
+  assert.ok(passes(both, { imdb: '8', rt: '90' }));
+  assert.ok(!passes(both, { imdb: '9', rt: '90' }));
+  assert.ok(!passes({ imdb: 8.1 }, { imdb: '8', rt: '60' }), 'no Rotten Tomatoes score is not a pass');
+  assert.deepEqual(readScores([{ name: 'IMDb', value: '8.1/10' }, { name: 'Rotten Tomatoes', value: '92%' }, { name: 'Metacritic', value: '70/100' }]), both);
 });
 
 const run = async (feed) => {
