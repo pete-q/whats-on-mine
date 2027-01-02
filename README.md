@@ -79,6 +79,8 @@ There's no framework and no build step.
 
 The site asks TMDB about each service on its own instead of about your exact mix. So all visitors share the same saved answers, and more visitors don't mean more requests to TMDB.
 
+Visits are counted with [Vercel Web Analytics](https://vercel.com/docs/analytics), without cookies. On your own copy it counts nothing until you turn on **Analytics** for the project in Vercel. Anywhere else the script isn't there and the site works without it. To leave it out, delete the last `<script>` line in `public/index.html` and the sentence about it under Privacy.
+
 ## License
 
 The code is [MIT](LICENSE). That doesn't cover the listings and pictures, which belong to their owners. The font, Schibsted Grotesk, is under the SIL Open Font License. Its license file is in `public/fonts/`.
