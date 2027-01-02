@@ -119,6 +119,8 @@ test('scores are off without a key, and going over the limit is not a crash', as
   assert.deepEqual((await ask('scores?type=movie&id=404', on)).body, { scores: [] }, 'not on IMDb, so nothing to look up');
   const over = await ask('scores?type=movie&id=1', { ...src, scores: omdb({ Response: 'False', Error: 'Request limit reached!' }) });
   assert.deepEqual([over.status, over.cache], [502, 'no-store']);
+  const odd = await ask('scores?type=movie&id=1', { ...src, scores: omdb({ Response: 'False', Error: 'Error getting data.' }) });
+  assert.deepEqual([odd.status, odd.body], [200, { scores: [] }], 'one odd title is not an outage');
 });
 
 test('a score filter needs every score it asks for', () => {

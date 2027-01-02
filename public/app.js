@@ -225,13 +225,16 @@ async function sift(items) {
   const has = new Array(items.length);
   let i = 0;
   let broken = null;
+  let misses = 0; // one title failing shouldn't stop the list; several means the scores are down
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (i < items.length && !broken) {
       const at = i++;
       try {
         has[at] = readScores(await scoresFor(items[at]));
       } catch (e) {
-        broken = e;
+        has[at] = {};
+        misses += 1;
+        if (misses > 2 || misses === items.length) broken = e;
       }
     }
   }));
